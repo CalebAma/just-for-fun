@@ -12,6 +12,8 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Canvas Confetti -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
     
     <script>
         tailwind.config = {
@@ -95,6 +97,12 @@
             0%, 100% { transform: translateY(0px); }
             50% { transform: translateY(-15px); }
         }
+
+        #no-button {
+            transition: all 0.2s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+            user-select: none;
+            touch-action: none;
+        }
     </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 relative">
@@ -103,12 +111,28 @@
     <audio id="romantic-music" loop>
         <source src="https://cdn.pixabay.com/audio/2022/05/27/audio_18086604e7.mp3" type="audio/mpeg">
     </audio>
+    <audio id="celebration-sound">
+        <source src="https://cdn.pixabay.com/audio/2021/08/04/audio_bbdec1622c.mp3" type="audio/mpeg">
+    </audio>
 
-    <!-- Background Petals Container -->
+    <!-- Background Petals -->
     <div id="petals" class="absolute inset-0 z-0 overflow-hidden"></div>
 
-    <main class="w-full max-w-lg relative z-10">
+    <main id="app-container" class="w-full max-w-lg relative z-10">
         
+        <!-- SENDER DASHBOARD (Visible only with ?admin=true) -->
+        <section id="admin-view" class="step-content text-center glass-card p-10 rounded-[3rem]">
+            <div class="animate-pulse mb-6">
+                <i data-lucide="heart" class="w-16 h-16 text-rose-400 mx-auto"></i>
+            </div>
+            <h1 class="text-2xl font-serif italic text-rose-100 mb-4">Live Valentine Tracker</h1>
+            <p id="admin-status" class="text-rose-300 font-light italic">Waiting for her to open the link...</p>
+            <div id="admin-result" class="hidden mt-8">
+                <h2 class="text-5xl font-hand text-white mb-4 animate-bounce">SHE SAID YES!</h2>
+                <p class="text-rose-200">The Email notification was sent to amarhcalebamartey@gmail.com</p>
+            </div>
+        </section>
+
         <!-- Step 1: The Invitation -->
         <section id="step-1" class="step-content step-active text-center">
             <div class="relative inline-block mb-10 cursor-pointer group" onclick="startExperience()">
@@ -116,112 +140,218 @@
                 <div class="relative bg-white/10 backdrop-blur-md p-10 md:p-14 rounded-full border border-white/20 shadow-2xl transition duration-500 group-hover:scale-105">
                     <i data-lucide="mail" class="w-16 h-16 md:w-20 md:h-20 text-rose-200 animate-pulse"></i>
                 </div>
-                <div class="absolute bottom-0 right-0 bg-rose-600 text-white p-3 rounded-full shadow-lg">
-                    <i data-lucide="heart" class="w-5 h-5 fill-current"></i>
-                </div>
             </div>
             <h1 class="text-3xl md:text-4xl font-serif italic text-rose-100 mb-2">A Message for You</h1>
             <p class="text-rose-300 font-light tracking-[0.2em] uppercase text-xs">Tap to open</p>
         </section>
 
         <!-- Step 2: The Letter -->
-        <section id="step-2" class="step-content glass-card p-8 md:p-12 rounded-[2.5rem] text-center border-t-4 border-rose-500/50">
+        <section id="step-2" class="step-content glass-card p-8 md:p-12 rounded-[2.5rem] text-center">
             <div class="mb-6">
                 <i data-lucide="heart" class="w-10 h-10 text-rose-400 fill-rose-400 mx-auto animate-bounce"></i>
             </div>
             <h2 class="text-2xl font-serif italic text-rose-50 mb-6">Hey there...</h2>
             <div id="letter-text" class="text-lg md:text-xl font-light leading-relaxed text-rose-100/80 mb-10 min-h-[120px]"></div>
-            
-            <button onclick="nextStep(3)" class="glow-button w-full py-4 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-semibold shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
-                Continue <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            <button onclick="nextStep(3)" class="glow-button w-full py-4 bg-rose-600 text-white rounded-2xl font-semibold">
+                Continue <i data-lucide="chevron-right" class="inline w-5 h-5 ml-2"></i>
             </button>
         </section>
 
-        <!-- Step 3: The Magic Moment -->
+        <!-- Step 3: Magic Moment -->
         <section id="step-3" class="step-content text-center">
             <h2 class="text-3xl font-serif italic text-rose-100 mb-16">I have a little question...</h2>
-            
             <div class="relative inline-block cursor-pointer group" onclick="revealProposal()">
-                <div class="absolute -inset-10 bg-rose-400 rounded-full blur-[60px] opacity-10 group-hover:opacity-30 transition duration-1000"></div>
-                <div id="magic-box" class="text-[120px] md:text-[160px] drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-all duration-1000 floating">
-                    🎁
-                </div>
+                <div id="magic-box" class="text-[120px] md:text-[160px] floating">🎁</div>
                 <div id="wish-ui" class="mt-12 bg-white/10 backdrop-blur-md px-8 py-4 rounded-full border border-white/10 animate-bounce">
-                    <span class="text-sm font-semibold text-rose-200 italic tracking-wide">Tap to reveal</span>
+                    <span class="text-sm font-semibold text-rose-200 italic">Tap to reveal</span>
                 </div>
             </div>
         </section>
 
-        <!-- Step 4: The Proposal Reveal -->
-        <section id="step-4" class="step-content glass-card p-10 md:p-16 rounded-[3rem] text-center border-b-8 border-rose-600 shadow-2xl relative overflow-hidden">
-            <div class="flex justify-center gap-3 mb-8">
-                <i data-lucide="sparkles" class="w-6 h-6 text-rose-300"></i>
-                <i data-lucide="heart" class="w-10 h-10 text-rose-500 fill-rose-500 animate-pulse"></i>
-                <i data-lucide="sparkles" class="w-6 h-6 text-rose-300"></i>
-            </div>
-            
-            <h1 class="text-4xl md:text-6xl font-serif italic text-white leading-tight mb-8 tracking-tight">Would you be my Valentine?</h1>
-            
-            <div class="flex flex-col gap-4 items-center">
-                <button onclick="acceptVal()" class="glow-button w-full py-5 bg-gradient-to-r from-rose-500 to-rose-700 text-white rounded-2xl font-bold shadow-xl text-xl transition-all hover:scale-105 active:scale-95">
+        <!-- Step 4: Proposal -->
+        <section id="step-4" class="step-content glass-card p-10 md:p-16 rounded-[3rem] text-center border-b-8 border-rose-600">
+            <h1 class="text-4xl md:text-5xl font-serif italic text-white mb-12 tracking-tight">Would you be my Valentine?</h1>
+            <div class="flex flex-col gap-6 items-center">
+                <!-- Functional Yes Button -->
+                <button onclick="acceptVal()" class="glow-button w-full py-5 bg-gradient-to-r from-rose-500 to-rose-700 text-white rounded-2xl font-bold shadow-xl text-xl transition-all active:scale-95">
                     Yes, I'd love to! ❤️
                 </button>
-                <button onmouseover="dodge(this)" onclick="dodge(this)" class="px-8 py-2 text-rose-300/50 text-sm font-light italic transition-all duration-300">
-                    Maybe next time...
+                
+                <!-- Dodging "No" Button -->
+                <button 
+                    id="no-button" 
+                    onmouseover="dodge(this)" 
+                    onclick="dodge(this)" 
+                    class="w-32 py-3 bg-white/20 text-rose-50 rounded-xl font-bold text-sm border-2 border-white/30"
+                >
+                    No
                 </button>
             </div>
         </section>
 
-        <!-- Step 5: Success Screen -->
+        <!-- Step 5: Success -->
         <section id="step-5" class="step-content text-center">
-            <div class="bg-white/10 backdrop-blur-xl p-10 rounded-[3rem] border border-white/20 shadow-2xl animate-in zoom-in duration-1000">
+            <div class="bg-white/10 backdrop-blur-xl p-10 rounded-[3rem] border border-white/20 shadow-2xl">
                 <i data-lucide="smile" class="w-20 h-20 text-rose-200 mx-auto mb-6"></i>
                 <h1 class="text-5xl font-hand text-white mb-4">It's a Date!</h1>
-                <p class="text-rose-100 font-light italic">I'm really looking forward to spending the day with you. You've definitely made me smile today!</p>
-                <div class="mt-8 flex justify-center gap-2">
-                    <i data-lucide="heart" class="w-6 h-6 text-rose-500 fill-rose-500"></i>
-                    <i data-lucide="heart" class="w-6 h-6 text-rose-500 fill-rose-500"></i>
-                    <i data-lucide="heart" class="w-6 h-6 text-rose-500 fill-rose-500"></i>
-                </div>
+                <p class="text-rose-100 font-light italic mb-8">I'm really looking forward to it. You've made me smile today!</p>
+                <a id="whatsapp-link" href="#" target="_blank" class="block w-full py-4 bg-green-600 hover:bg-green-700 text-white rounded-2xl font-bold transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle"></i> Chat on WhatsApp
+                </a>
             </div>
         </section>
     </main>
 
     <!-- Music Toggle -->
     <div class="fixed bottom-8 right-8 z-50">
-        <button id="music-btn" class="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-rose-200 hover:bg-white/20 transition-all shadow-xl">
+        <button id="music-btn" class="w-12 h-12 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-rose-200">
             <i id="music-icon" data-lucide="music"></i>
         </button>
     </div>
 
-    <script>
-        const audio = document.getElementById('romantic-music');
-        const musicBtn = document.getElementById('music-btn');
-        const musicIcon = document.getElementById('music-icon');
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-        window.onload = () => {
-            lucide.createIcons();
-            createPetals();
-            initHeartTrail();
+        // --- NOTIFICATION CONFIGURATION ---
+        // 1. EmailJS (Register at emailjs.com)
+        const EMAILJS_PUBLIC_KEY = "YOUR_PUBLIC_KEY"; 
+        const EMAILJS_SERVICE_ID = "YOUR_SERVICE_ID";
+        const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
+        const TARGET_EMAIL = "amarhcalebamartey@gmail.com";
+
+        // 2. Bulk SMS (Optional Backup)
+        const SENDER_PHONE = "YOUR_PHONE_NUMBER"; // For WhatsApp and SMS
+        const BULK_SMS_API_URL = "YOUR_BULK_SMS_API_ENDPOINT";
+        const BULK_SMS_API_KEY = "YOUR_API_KEY";
+        // -----------------------------------
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'valentine-app';
+
+        let user = null;
+        const isAdmin = new URLSearchParams(window.location.search).get('admin') === 'true';
+
+        // Initialize EmailJS
+        if (EMAILJS_PUBLIC_KEY !== "YOUR_PUBLIC_KEY") {
+            emailjs.init(EMAILJS_PUBLIC_KEY);
+        }
+
+        // 1. Auth
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
         };
 
-        function startExperience() {
-            audio.play().catch(() => console.log("Music blocked"));
-            nextStep(2);
-            setTimeout(() => {
-                typeWriter("letter-text", "I know we haven't known each other for very long, but every time we talk, I find myself wanting to know more about you. I've really enjoyed our conversations so far, and I thought I'd take a chance and ask...");
-            }, 600);
-            triggerConfetti(false);
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            if (u && isAdmin) setupAdminListener();
+        });
+
+        initAuth();
+
+        // 2. Notification Functions
+        async function sendNotifications() {
+            // Trigger EmailJS
+            if (EMAILJS_PUBLIC_KEY !== "YOUR_PUBLIC_KEY") {
+                emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                    to_email: TARGET_EMAIL,
+                    subject: "Valentine Proposal Accepted! ❤️",
+                    message: `Great news! She clicked YES on the Valentine proposal site.`,
+                    time: new Date().toLocaleString()
+                }).then(() => console.log("Email sent!")).catch(e => console.error("Email failed", e));
+            }
+
+            // Trigger Bulk SMS (if configured)
+            if (BULK_SMS_API_URL !== "YOUR_BULK_SMS_API_ENDPOINT") {
+                try {
+                    fetch(BULK_SMS_API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            api_key: BULK_SMS_API_KEY,
+                            to: SENDER_PHONE,
+                            message: "Valentine update: She said YES! ❤️",
+                        })
+                    });
+                } catch (e) {}
+            }
         }
 
-        function nextStep(step) {
+        // 3. Admin Listener
+        function setupAdminListener() {
+            showStep('admin-view');
+            const resDoc = doc(db, 'artifacts', appId, 'public', 'data', 'response');
+            onSnapshot(resDoc, (snapshot) => {
+                if (snapshot.exists() && snapshot.data().accepted) {
+                    document.getElementById('admin-status').classList.add('hidden');
+                    document.getElementById('admin-result').classList.remove('hidden');
+                    document.getElementById('celebration-sound').play();
+                }
+            }, (error) => console.error(error));
+        }
+
+        // 4. App Logic
+        window.startExperience = () => {
+            document.getElementById('romantic-music').play().catch(() => {});
+            nextStep(2);
+            typeWriter("letter-text", "I know we haven't known each other for long, but every time we talk, I find myself wanting to know more about you. I've really enjoyed our conversations, and I thought I'd take a chance and ask...");
+            triggerConfetti(false);
+        };
+
+        window.nextStep = (step) => {
             document.querySelectorAll('.step-content').forEach(el => el.classList.remove('step-active'));
             document.getElementById('step-' + step).classList.add('step-active');
-        }
+        };
 
+        window.revealProposal = () => {
+            const box = document.getElementById('magic-box');
+            box.innerHTML = '✨';
+            box.classList.add('scale-150');
+            document.getElementById('wish-ui').style.display = 'none';
+            triggerConfetti(true);
+            setTimeout(() => nextStep(4), 1500);
+        };
+
+        window.acceptVal = async () => {
+            if (!user) return;
+            triggerConfetti(true);
+            
+            // Trigger Notifications
+            sendNotifications();
+
+            // Save to Firestore
+            const resDoc = doc(db, 'artifacts', appId, 'public', 'data', 'response');
+            await setDoc(resDoc, { accepted: true, time: serverTimestamp() });
+
+            // WhatsApp Backup Link
+            const waText = encodeURIComponent(`Hey! I just saw your surprise... and YES, I'd love to be your Valentine! ❤️`);
+            document.getElementById('whatsapp-link').href = `https://wa.me/${SENDER_PHONE}?text=${waText}`;
+            
+            nextStep(5);
+        };
+
+        window.dodge = (btn) => {
+            const maxX = window.innerWidth - btn.offsetWidth - 20;
+            const maxY = window.innerHeight - btn.offsetHeight - 20;
+            btn.style.position = 'fixed';
+            btn.style.left = `${Math.random() * maxX}px`;
+            btn.style.top = `${Math.random() * maxY}px`;
+            const texts = ["No", "Nope!", "Try again!", "Too slow!", "Not this one!"];
+            btn.innerText = texts[Math.floor(Math.random() * texts.length)];
+        };
+
+        // --- Utils ---
         function typeWriter(id, text) {
             const el = document.getElementById(id);
-            el.innerHTML = "";
             let i = 0;
             const timer = setInterval(() => {
                 el.innerHTML = text.slice(0, i);
@@ -230,91 +360,35 @@
             }, 50);
         }
 
-        function revealProposal() {
-            const box = document.getElementById('magic-box');
-            box.innerHTML = '✨';
-            box.classList.add('scale-150');
-            document.getElementById('wish-ui').style.display = 'none';
-            
-            triggerConfetti(true);
-            setTimeout(() => nextStep(4), 1500);
-        }
-
-        function acceptVal() {
-            triggerConfetti(true);
-            nextStep(5);
-        }
-
-        function dodge(btn) {
-            const x = Math.random() * (window.innerWidth - btn.offsetWidth);
-            const y = Math.random() * (window.innerHeight - btn.offsetHeight);
-            btn.style.position = 'fixed';
-            btn.style.left = x + 'px';
-            btn.style.top = y + 'px';
-        }
-
         function triggerConfetti(isBig) {
-            const duration = isBig ? 5 * 1000 : 1000;
-            const end = Date.now() + duration;
-
+            const colors = ['#f43f5e', '#fb7185', '#ffffff'];
+            const end = Date.now() + (isBig ? 3000 : 500);
             (function frame() {
-                const colors = ['#f43f5e', '#fb7185', '#ffffff', '#9f1239'];
-                confetti({
-                    particleCount: 3,
-                    angle: 60,
-                    spread: 55,
-                    origin: { x: 0 },
-                    colors: colors
-                });
-                confetti({
-                    particleCount: 3,
-                    angle: 120,
-                    spread: 55,
-                    origin: { x: 1 },
-                    colors: colors
-                });
-
+                confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors });
+                confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors });
                 if (Date.now() < end) requestAnimationFrame(frame);
             }());
         }
 
         function createPetals() {
             const container = document.getElementById('petals');
-            for(let i = 0; i < 25; i++) {
-                const petal = document.createElement('div');
-                petal.className = 'petal text-rose-300 opacity-20';
-                petal.style.left = Math.random() * 100 + 'vw';
-                petal.style.animationDuration = (Math.random() * 5 + 5) + 's';
-                petal.style.animationDelay = (Math.random() * 5) + 's';
-                petal.style.fontSize = (Math.random() * 20 + 10) + 'px';
-                petal.innerHTML = i % 2 === 0 ? '🌸' : '❤️';
-                container.appendChild(petal);
+            for(let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.className = 'petal text-rose-300 opacity-20';
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                p.innerHTML = i % 2 === 0 ? '🌸' : '❤️';
+                container.appendChild(p);
             }
         }
 
-        function initHeartTrail() {
-            window.addEventListener('mousemove', (e) => {
-                if (Math.random() > 0.05) return;
-                const heart = document.createElement('div');
-                heart.className = 'fixed text-rose-500/40 pointer-events-none z-[100] animate-ping';
-                heart.style.left = e.clientX + 'px';
-                heart.style.top = e.clientY + 'px';
-                heart.innerHTML = '❤️';
-                document.body.appendChild(heart);
-                setTimeout(() => heart.remove(), 1000);
-            });
-        }
-
-        musicBtn.onclick = () => {
-            if (audio.paused) {
-                audio.play();
-                musicIcon.setAttribute('data-lucide', 'music');
-            } else {
-                audio.pause();
-                musicIcon.setAttribute('data-lucide', 'music-2');
-            }
-            lucide.createIcons();
+        document.getElementById('music-btn').onclick = () => {
+            const music = document.getElementById('romantic-music');
+            if (music.paused) music.play(); else music.pause();
         };
+
+        createPetals();
+        lucide.createIcons();
     </script>
 </body>
 </html>

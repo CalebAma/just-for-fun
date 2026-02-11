@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Question for You</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,700;1,400&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        hand: ['Dancing Script', 'cursive'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #4c0519 0%, #881337 50%, #9f1239 100%);
+            overflow: hidden;
+            color: #fff1f2;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .step-content {
+            display: none;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .step-active {
+            display: block;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        @keyframes petal-fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .petal {
+            position: absolute;
+            pointer-events: none;
+            animation: petal-fall linear infinite;
+        }
+
+        .glow-button {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .glow-button::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 60%);
+            transform: scale(0);
+            transition: transform 0.6s ease;
+        }
+
+        .glow-button:hover::after {
+            transform: scale(1);
+        }
+
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 relative">
+
+    <!-- Music (Soft Romantic) -->
+    <audio id="romantic-music" loop>
+        <source src="https://cdn.pixabay.com/audio/2022/05/27/audio_18086604e7.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Background Petals Container -->
+    <div id="petals" class="absolute inset-0 z-0 overflow-hidden"></div>
+
+    <main class="w-full max-w-lg relative z-10">
+        
+        <!-- Step 1: The Invitation -->
+        <section id="step-1" class="step-content step-active text-center">
+            <div class="relative inline-block mb-10 cursor-pointer group" onclick="startExperience()">
+                <div class="absolute -inset-8 bg-rose-500 rounded-full blur-[50px] opacity-20 group-hover:opacity-40 transition duration-1000"></div>
+                <div class="relative bg-white/10 backdrop-blur-md p-10 md:p-14 rounded-full border border-white/20 shadow-2xl transition duration-500 group-hover:scale-105">
+                    <i data-lucide="mail" class="w-16 h-16 md:w-20 md:h-20 text-rose-200 animate-pulse"></i>
+                </div>
+                <div class="absolute bottom-0 right-0 bg-rose-600 text-white p-3 rounded-full shadow-lg">
+                    <i data-lucide="heart" class="w-5 h-5 fill-current"></i>
+                </div>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-serif italic text-rose-100 mb-2">A Message for You</h1>
+            <p class="text-rose-300 font-light tracking-[0.2em] uppercase text-xs">Tap to open</p>
+        </section>
+
+        <!-- Step 2: The Letter -->
+        <section id="step-2" class="step-content glass-card p-8 md:p-12 rounded-[2.5rem] text-center border-t-4 border-rose-500/50">
+            <div class="mb-6">
+                <i data-lucide="heart" class="w-10 h-10 text-rose-400 fill-rose-400 mx-auto animate-bounce"></i>
+            </div>
+            <h2 class="text-2xl font-serif italic text-rose-50 mb-6">Hey there...</h2>
+            <div id="letter-text" class="text-lg md:text-xl font-light leading-relaxed text-rose-100/80 mb-10 min-h-[120px]"></div>
+            
+            <button onclick="nextStep(3)" class="glow-button w-full py-4 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-semibold shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                Continue <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+        </section>
+
+        <!-- Step 3: The Magic Moment -->
+        <section id="step-3" class="step-content text-center">
+            <h2 class="text-3xl font-serif italic text-rose-100 mb-16">I have a little question...</h2>
+            
+            <div class="relative inline-block cursor-pointer group" onclick="revealProposal()">
+                <div class="absolute -inset-10 bg-rose-400 rounded-full blur-[60px] opacity-10 group-hover:opacity-30 transition duration-1000"></div>
+                <div id="magic-box" class="text-[120px] md:text-[160px] drop-shadow-[0_20px_50px_rgba(0,0,0,0.5)] transition-all duration-1000 floating">
+                    🎁
+                </div>
+                <div id="wish-ui" class="mt-12 bg-white/10 backdrop-blur-md px-8 py-4 rounded-full border border-white/10 animate-bounce">
+                    <span class="text-sm font-semibold text-rose-200 italic tracking-wide">Tap to reveal</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 4: The Proposal Reveal -->
+        <section id="step-4" class="step-content glass-card p-10 md:p-16 rounded-[3rem] text-center border-b-8 border-rose-600 shadow-2xl relative overflow-hidden">
+            <div class="flex justify-center gap-3 mb-8">
+                <i data-lucide="sparkles" class="w-6 h-6 text-rose-300"></i>
+                <i data-lucide="heart" class="w-10 h-10 text-rose-500 fill-rose-500 animate-pulse"></i>
+                <i data-lucide="sparkles" class="w-6 h-6 text-rose-300"></i>
+            </div>
+            
+            <h1 class="text-4xl md:text-6xl font-serif italic text-white leading-tight mb-8 tracking-tight">Would you be my Valentine?</h1>
+            
+            <div class="flex flex-col gap-4 items-center">
+                <button onclick="acceptVal()" class="glow-button w-full py-5 bg-gradient-to-r from-rose-500 to-rose-700 text-white rounded-2xl font-bold shadow-xl text-xl transition-all hover:scale-105 active:scale-95">
+                    Yes, I'd love to! ❤️
+                </button>
+                <button onmouseover="dodge(this)" onclick="dodge(this)" class="px-8 py-2 text-rose-300/50 text-sm font-light italic transition-all duration-300">
+                    Maybe next time...
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 5: Success Screen -->
+        <section id="step-5" class="step-content text-center">
+            <div class="bg-white/10 backdrop-blur-xl p-10 rounded-[3rem] border border-white/20 shadow-2xl animate-in zoom-in duration-1000">
+                <i data-lucide="smile" class="w-20 h-20 text-rose-200 mx-auto mb-6"></i>
+                <h1 class="text-5xl font-hand text-white mb-4">It's a Date!</h1>
+                <p class="text-rose-100 font-light italic">I'm really looking forward to spending the day with you. You've definitely made me smile today!</p>
+                <div class="mt-8 flex justify-center gap-2">
+                    <i data-lucide="heart" class="w-6 h-6 text-rose-500 fill-rose-500"></i>
+                    <i data-lucide="heart" class="w-6 h-6 text-rose-500 fill-rose-500"></i>
+                    <i data-lucide="heart" class="w-6 h-6 text-rose-500 fill-rose-500"></i>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Music Toggle -->
+    <div class="fixed bottom-8 right-8 z-50">
+        <button id="music-btn" class="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-rose-200 hover:bg-white/20 transition-all shadow-xl">
+            <i id="music-icon" data-lucide="music"></i>
+        </button>
+    </div>
+
+    <script>
+        const audio = document.getElementById('romantic-music');
+        const musicBtn = document.getElementById('music-btn');
+        const musicIcon = document.getElementById('music-icon');
+
+        window.onload = () => {
+            lucide.createIcons();
+            createPetals();
+            initHeartTrail();
+        };
+
+        function startExperience() {
+            audio.play().catch(() => console.log("Music blocked"));
+            nextStep(2);
+            setTimeout(() => {
+                typeWriter("letter-text", "I know we haven't known each other for very long, but every time we talk, I find myself wanting to know more about you. I've really enjoyed our conversations so far, and I thought I'd take a chance and ask...");
+            }, 600);
+            triggerConfetti(false);
+        }
+
+        function nextStep(step) {
+            document.querySelectorAll('.step-content').forEach(el => el.classList.remove('step-active'));
+            document.getElementById('step-' + step).classList.add('step-active');
+        }
+
+        function typeWriter(id, text) {
+            const el = document.getElementById(id);
+            el.innerHTML = "";
+            let i = 0;
+            const timer = setInterval(() => {
+                el.innerHTML = text.slice(0, i);
+                i++;
+                if (i > text.length) clearInterval(timer);
+            }, 50);
+        }
+
+        function revealProposal() {
+            const box = document.getElementById('magic-box');
+            box.innerHTML = '✨';
+            box.classList.add('scale-150');
+            document.getElementById('wish-ui').style.display = 'none';
+            
+            triggerConfetti(true);
+            setTimeout(() => nextStep(4), 1500);
+        }
+
+        function acceptVal() {
+            triggerConfetti(true);
+            nextStep(5);
+        }
+
+        function dodge(btn) {
+            const x = Math.random() * (window.innerWidth - btn.offsetWidth);
+            const y = Math.random() * (window.innerHeight - btn.offsetHeight);
+            btn.style.position = 'fixed';
+            btn.style.left = x + 'px';
+            btn.style.top = y + 'px';
+        }
+
+        function triggerConfetti(isBig) {
+            const duration = isBig ? 5 * 1000 : 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                const colors = ['#f43f5e', '#fb7185', '#ffffff', '#9f1239'];
+                confetti({
+                    particleCount: 3,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: colors
+                });
+                confetti({
+                    particleCount: 3,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: colors
+                });
+
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        function createPetals() {
+            const container = document.getElementById('petals');
+            for(let i = 0; i < 25; i++) {
+                const petal = document.createElement('div');
+                petal.className = 'petal text-rose-300 opacity-20';
+                petal.style.left = Math.random() * 100 + 'vw';
+                petal.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                petal.style.animationDelay = (Math.random() * 5) + 's';
+                petal.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                petal.innerHTML = i % 2 === 0 ? '🌸' : '❤️';
+                container.appendChild(petal);
+            }
+        }
+
+        function initHeartTrail() {
+            window.addEventListener('mousemove', (e) => {
+                if (Math.random() > 0.05) return;
+                const heart = document.createElement('div');
+                heart.className = 'fixed text-rose-500/40 pointer-events-none z-[100] animate-ping';
+                heart.style.left = e.clientX + 'px';
+                heart.style.top = e.clientY + 'px';
+                heart.innerHTML = '❤️';
+                document.body.appendChild(heart);
+                setTimeout(() => heart.remove(), 1000);
+            });
+        }
+
+        musicBtn.onclick = () => {
+            if (audio.paused) {
+                audio.play();
+                musicIcon.setAttribute('data-lucide', 'music');
+            } else {
+                audio.pause();
+                musicIcon.setAttribute('data-lucide', 'music-2');
+            }
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
